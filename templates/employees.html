@@ -1,0 +1,120 @@
+{% extends "layout.html" %}
+
+{% block title %}Employees{% endblock %}
+
+{% block nav %}
+  <a href="{{ url_for('agendacoordinator') }}" class="nav-link">Agenda</a>
+  <a href="{{ url_for('meetings') }}" class="nav-link">Meetings</a>
+  <a href="{{ url_for('employees') }}" class="nav-link active">Employees</a>
+  <a href="/bussiness-consult" class="nav-link">Bussiness consult</a>
+{% endblock %}
+
+{% block usuario %}
+  <a href="{{ url_for('perfil') }}" class="user-logout"><span class="user-avatar">CO</span></a>
+  <span class="user-info"><a href="{{ url_for('perfil') }}" class="user-logout"><strong>{{ username }}</strong></a><span>{{ puesto }}</span></span>
+  <a href="{{ url_for('logout') }}" class="user-logout">Log out</a>
+{% endblock %}
+
+{% block content %}
+  <style>
+    .employees-section { margin-top: 36px; }
+    .section-heading, .employee-actions, .row-actions { display: flex; align-items: center; }
+    .section-heading { justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .section-heading h2 { margin: 0; font-size: 18px; }
+    .employee-actions, .row-actions { gap: 8px; }
+    .action-button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; font-size: 20px; line-height: 1; }
+    .edit-button { font-size: 16px; }
+    .delete-button { color: #a63d2f; border-color: #e8b8b0; }
+    .table-card { padding: 0; overflow-x: auto; }
+    .employees-table { width: 100%; min-width: 830px; border-collapse: collapse; }
+    .employees-table th, .employees-table td { padding: 15px 18px; text-align: left; border-bottom: 1px solid var(--color-border); }
+    .employees-table th { color: var(--color-muted); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; background: rgba(242,244,243,.65); }
+    .employees-table tr:last-child td { border-bottom: 0; }
+    .employees-table td { font-size: 13px; font-weight: 600; }
+    .empty-row { padding: 30px 18px !important; color: var(--color-muted); font-weight: 500 !important; text-align: center !important; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; padding: 20px; background: rgba(11,15,13,.55); backdrop-filter: blur(4px); }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box { width: 100%; max-width: 560px; max-height: calc(100vh - 40px); overflow: auto; padding: 28px; border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-lg); }
+    .modal-box h3 { margin: 0 0 20px; font-size: 18px; }
+    .employee-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .form-group-wide { grid-column: 1 / -1; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .employee-form-grid input, .employee-form-grid select { width: 100%; padding: 11px 12px; border: 1.5px solid var(--color-border); border-radius: 10px; font: inherit; color: var(--color-ink); background: #fff; }
+    .employee-form-grid input:focus, .employee-form-grid select:focus { outline: none; border-color: var(--color-accent-bright); box-shadow: 0 0 0 4px rgba(76,190,131,.18); }
+    @media (max-width: 700px) { .employee-form-grid { grid-template-columns: 1fr; } .form-group-wide { grid-column: auto; } .page { padding-left: 16px; padding-right: 16px; } }
+  </style>
+
+  <div class="page-header"><h1>Employees</h1><p>Manage the employees registered in your company.</p></div>
+  <section class="employees-section" aria-labelledby="employees-heading">
+    <div class="section-heading">
+      <h2 id="employees-heading">List of employees</h2>
+      <div class="employee-actions"><button class="btn btn-primary action-button" type="button" id="openAddEmployee" aria-label="Add employee">+</button></div>
+    </div>
+    <div class="card table-card">
+      <table class="employees-table">
+        <thead><tr><th>Person</th><th>Job position</th><th>Hire date</th><th>Type of contract</th><th>Base salary</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for employee in employees %}
+            <tr>
+              <td>{{ employee.username }}</td><td>{{ employee.puesto }}</td><td>{{ employee.date }}</td><td>{{ employee.contract }}</td><td>{{ employee.salary }}</td>
+              <td><div class="row-actions"><a class="btn btn-secondary action-button edit-button" href="{{ url_for('employeesedit', employee_id=employee.id) }}" aria-label="Edit {{ employee.username }}">✎</a><button class="btn btn-secondary action-button delete-button" type="button" data-id="{{ employee.id }}" data-name="{{ employee.username }}" aria-label="Delete {{ employee.username }}">−</button></div></td>
+            </tr>
+          {% else %}
+            <tr><td class="empty-row" colspan="6">No employees registered yet. Add one with the + button.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="addEmployeeModal" aria-hidden="true"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="addEmployeeTitle">
+    <h3 id="addEmployeeTitle">Add employee</h3>
+    <form id="addEmployeeDetails">
+      <div class="employee-form-grid">
+        <div class="form-group"><label for="employeeUsername">Complete name</label><input id="employeeUsername" name="username" required></div>
+        <div class="form-group"><label for="employeePosition">Job position</label><select id="employeePosition" name="puesto" required><option value="" selected disabled>Select a position</option><option value="saler">Saler</option><option value="administrative">Administrative</option><option value="coordinator">Coordinator</option></select></div>
+        <div class="form-group"><label for="employeeDate">Hire date</label><input id="employeeDate" name="date" type="date" required></div>
+        <div class="form-group"><label for="employeeContract">Contract type</label><input id="employeeContract" name="contract" required></div>
+        <div class="form-group"><label for="employeeSalary">Base salary</label><input id="employeeSalary" name="salary" required></div>
+        <div class="form-group"><label for="employeePassword">Employee password</label><input id="employeePassword" name="password" type="password" required></div>
+        <div class="form-group"><label for="employeeConfirmPassword">Confirm employee password</label><input id="employeeConfirmPassword" name="confirm_password" type="password" required></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close="addEmployeeModal">Cancel</button><button class="btn btn-primary" type="submit">Continue</button></div>
+    </form>
+  </div></div>
+
+  <div class="modal-backdrop" id="addPasswordModal" aria-hidden="true"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="addPasswordTitle">
+    <h3 id="addPasswordTitle">Confirm company password</h3>
+    <form method="post" action="{{ url_for('employees') }}" id="addEmployeeForm">
+      <input type="hidden" name="action" value="add"><div id="addEmployeeFields"></div>
+      <div class="form-group"><label for="addBussinessPassword">Company password</label><input id="addBussinessPassword" name="bussiness_password" type="password" required></div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close="addPasswordModal">Back</button><button class="btn btn-primary" type="submit">Add employee</button></div>
+    </form>
+  </div></div>
+
+  <div class="modal-backdrop" id="deleteEmployeeModal" aria-hidden="true"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="deleteEmployeeTitle">
+    <h3 id="deleteEmployeeTitle">Delete employee</h3><p id="deleteEmployeeText"></p>
+    <form method="post" action="{{ url_for('employees') }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="employee_id" id="deleteEmployeeId">
+      <div class="form-group"><label for="deleteBussinessPassword">Company password</label><input id="deleteBussinessPassword" name="bussiness_password" type="password" required></div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close="deleteEmployeeModal">Cancel</button><button class="btn btn-secondary delete-button" type="submit">Delete</button></div>
+    </form>
+  </div></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    function setOpen(id, isOpen) { var modal = document.getElementById(id); modal.classList.toggle('is-open', isOpen); modal.setAttribute('aria-hidden', String(!isOpen)); }
+    document.getElementById('openAddEmployee').addEventListener('click', function () { setOpen('addEmployeeModal', true); document.getElementById('employeeUsername').focus(); });
+    document.querySelectorAll('[data-close]').forEach(function (button) { button.addEventListener('click', function () { setOpen(button.dataset.close, false); }); });
+    document.querySelectorAll('.modal-backdrop').forEach(function (modal) { modal.addEventListener('click', function (event) { if (event.target === modal) setOpen(modal.id, false); }); });
+    document.getElementById('addEmployeeDetails').addEventListener('submit', function (event) {
+      event.preventDefault(); var fields = document.getElementById('addEmployeeFields'); fields.innerHTML = '';
+      new FormData(event.target).forEach(function (value, name) { var input = document.createElement('input'); input.type = 'hidden'; input.name = name; input.value = value; fields.appendChild(input); });
+      setOpen('addEmployeeModal', false); setOpen('addPasswordModal', true); document.getElementById('addBussinessPassword').focus();
+    });
+    document.querySelectorAll('.delete-button[data-id]').forEach(function (button) { button.addEventListener('click', function () { document.getElementById('deleteEmployeeId').value = button.dataset.id; document.getElementById('deleteEmployeeText').textContent = 'Enter the company password to delete ' + button.dataset.name + '.'; setOpen('deleteEmployeeModal', true); document.getElementById('deleteBussinessPassword').focus(); }); });
+  })();
+</script>
+{% endblock %}

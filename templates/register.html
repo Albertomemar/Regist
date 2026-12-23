@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+
+{% block title %}Register{% endblock %}
+
+{% block brand %}Regist{% endblock %}
+
+{% block nav %}
+  <a href="/login" class="nav-link">Login</a>
+  <a href="{{ url_for('bussiness') }}" class="nav-link">Register bussiness</a>
+  <a href="/information" class="nav-link">Information</a>
+{% endblock %}
+
+{% block usuario %}
+    <span class="user-avatar"></span>
+    <span class="user-info">
+      <strong>Any user register</strong>
+      <span></span>
+    </span>
+    <a href="#" class="user-logout"></a>
+{% endblock %}
+
+{% block content %}
+  <div class="auth-wrap">
+    <div class="auth-card card">
+      <h1>Regist your account</h1>
+
+      <form action="{{ url_for('register') }}" method="post">
+        <div class="form-group">
+          <label>Complete Name</label>
+          <input placeholder="Complete Name" name="username">
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" placeholder="Password" name="password">
+        </div>
+
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" placeholder="Confirm Password" name="confirm-password">
+        </div>
+
+        <div class="form-group">
+          <label>Bussiness</label>
+          <input placeholder="Bussiness" name="bussiness">
+        </div>
+
+        <div class="form-group">
+          <label>Bussiness Password</label>
+          <input type="password" placeholder="Bussiness Password" name="bussiness_password">
+        </div>
+
+        <div class="form-group">
+          <label>Job Position</label>
+          <select id="puesto" name="puesto">
+            <option value="" selected disabled>Select a position</option>
+            <option value="saler">Saler</option>
+            <option value="administrative">Administrative</option>
+            <option value="coordinator">Coordinator</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Register</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

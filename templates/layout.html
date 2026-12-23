@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Regist{% endblock %}</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --color-bg: #F2F4F3;
+    --color-surface: #FFFFFF;
+    --color-ink: #10151A;
+    --color-muted: #626C79;
+    --color-border: #E2E6E4;
+    --color-accent: #2F6F4F;
+    --color-accent-dark: #1C4C33;
+    --color-accent-bright: #4CBE83;
+    --color-accent-soft: #E4EFE9;
+    --topbar-bg: #0B0F0D;
+    --shadow-md: 0 6px 20px rgba(16, 21, 26, 0.06);
+    --shadow-lg: 0 24px 60px rgba(16, 21, 26, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(900px 360px at 85% -8%, rgba(76, 190, 131, 0.14) 0%, transparent 60%),
+      var(--color-bg);
+    color: var(--color-ink);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  ::selection { background: var(--color-accent-soft); color: var(--color-accent-dark); }
+
+  /* ---------- Topbar ---------- */
+
+  .topbar {
+    height: 68px;
+    background: rgba(11, 15, 13, 0.72);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    color: #EDEFEE;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px rgba(76, 190, 131, 0.35), 0 0 24px rgba(76, 190, 131, 0.45);
+    display: block;
+    object-fit: cover;
+  }
+
+  .brand-text strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+  }
+
+  .brand-text span {
+    font-size: 11.5px;
+    color: rgba(237, 239, 238, 0.55);
+    letter-spacing: 0.02em;
+  }
+
+  .topbar-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 100%;
+    margin-left: 12px;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: rgba(237, 239, 238, 0.62);
+    border-radius: 8px;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+
+  .nav-link:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .nav-link.active {
+    color: #06110B;
+    background: var(--color-accent-bright);
+    box-shadow: 0 0 18px rgba(76, 190, 131, 0.45);
+  }
+
+  .user-menu {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 18px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(150deg, var(--color-accent-bright), var(--color-accent-dark));
+    color: #06110B;
+    font-weight: 800;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .user-info strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .user-info span {
+    font-size: 11.5px;
+    color: rgba(237, 239, 238, 0.55);
+  }
+
+  .user-logout {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(237, 239, 238, 0.55);
+    margin-left: 6px;
+    transition: color 0.15s ease;
+  }
+
+  .user-logout:hover {
+    color: #FF6B4A;
+  }
+
+  /* ---------- Fondo 3D decorativo ---------- */
+
+  .bg-cube-scene {
+    position: fixed;
+    bottom: -60px;
+    right: -60px;
+    width: 260px;
+    height: 260px;
+    perspective: 900px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  .bg-cube {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    animation: bgSpin 22s linear infinite, bgFloat 7s ease-in-out infinite;
+  }
+
+  .bg-cube-face {
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    background: linear-gradient(150deg, rgba(76,190,131,0.55), rgba(28,76,51,0.55));
+    border: 1px solid rgba(76,190,131,0.35);
+    box-shadow: inset 0 0 40px rgba(255,255,255,0.06), 0 0 50px rgba(76,190,131,0.18);
+  }
+
+  .bg-cube-face.front  { transform: translateZ(130px); }
+  .bg-cube-face.back   { transform: rotateY(180deg) translateZ(130px); }
+  .bg-cube-face.right  { transform: rotateY(90deg) translateZ(130px); }
+  .bg-cube-face.left   { transform: rotateY(-90deg) translateZ(130px); }
+  .bg-cube-face.top    { transform: rotateX(90deg) translateZ(130px); }
+  .bg-cube-face.bottom { transform: rotateX(-90deg) translateZ(130px); }
+
+  @keyframes bgSpin {
+    from { transform: rotateX(-16deg) rotateY(0deg); }
+    to   { transform: rotateX(-16deg) rotateY(360deg); }
+  }
+
+  @keyframes bgFloat {
+    0%, 100% { margin-top: 0px; }
+    50% { margin-top: -20px; }
+  }
+
+  @media (max-width: 900px) {
+    .bg-cube-scene { display: none; }
+  }
+
+  /* ---------- Contenido ---------- */
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 44px 24px 80px;
+    position: relative;
+    z-index: 1;
+    animation: pageIn 0.6s ease both;
+  }
+
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .page-header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+  }
+
+  .page-header p {
+    margin: 0 0 30px;
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+
+  .card {
+    position: relative;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-md);
+    padding: 26px;
+    overflow: hidden;
+    transform-style: preserve-3d;
+    transition: box-shadow 0.25s ease, transform 0.15s ease;
+  }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--color-accent-bright), var(--color-accent));
+    transform: translateZ(20px);
+  }
+
+  .card:hover {
+    box-shadow: var(--shadow-lg);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    border: 1px solid transparent;
+    cursor: pointer;
+    letter-spacing: -0.01em;
+    transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .btn:active { transform: translateY(1px) scale(0.99); }
+
+  .btn-primary {
+    background: linear-gradient(150deg, var(--color-accent-bright), var(--color-accent-dark));
+    color: #06110B;
+    box-shadow: 0 10px 24px rgba(47, 111, 79, 0.32);
+  }
+
+  .btn-primary:hover {
+    box-shadow: 0 12px 30px rgba(47, 111, 79, 0.45);
+  }
+
+  .btn-secondary {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-ink);
+  }
+
+  .btn-secondary:hover { background: var(--color-bg); }
+
+  /* Formularios */
+  .form-group {
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--color-muted);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
+  input, select {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    width: 100%;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--color-accent-bright);
+    box-shadow: 0 0 0 4px rgba(76, 190, 131, 0.18);
+  }
+
+  /* Paginas de acceso (login/registro) */
+  .auth-wrap {
+    display: flex;
+    justify-content: center;
+    padding-top: 40px;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 400px;
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .auth-card h1 {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
+  }
+
+  .auth-card .btn-primary {
+    width: 100%;
+    margin-top: 8px;
+    padding: 13px 20px;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-cube-scene">
+  <div class="bg-cube">
+    <div class="bg-cube-face front"></div>
+    <div class="bg-cube-face back"></div>
+    <div class="bg-cube-face right"></div>
+    <div class="bg-cube-face left"></div>
+    <div class="bg-cube-face top"></div>
+    <div class="bg-cube-face bottom"></div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-mark" src="{{ url_for('rg_monogram_logo') }}" alt="Regist logo">
+    <span class="brand-text">
+      <strong>{% block brand %}Regist{% endblock %}</strong>
+      <span>Sales register</span>
+    </span>
+  </div>
+
+  <nav class="topbar-nav">
+    {% block nav %}
+      <a href="#" class="nav-link active">Panel</a>
+      <a href="#" class="nav-link">Nueva venta</a>
+      <a href="#" class="nav-link">Historial</a>
+    {% endblock %}
+  </nav>
+
+  <div class="user-menu">
+    {% block usuario %}
+    <span class="user-avatar">JP</span>
+    <span class="user-info">
+      <strong>Juan Perez</strong>
+      <span>Ventas</span>
+    </span>
+    <a href="#" class="user-logout">Salir</a>
+    {% endblock %}
+  </div>
+</header>
+
+<main class="page">
+  {% block content %}
+    <div class="page-header">
+      <h1>Panel de ventas</h1>
+      <p>Aqui va el contenido de cada pagina.</p>
+    </div>
+
+    <div class="card">
+      Contenido de ejemplo
+    </div>
+  {% endblock %}
+</main>
+
+<script>
+  // Efecto tilt 3D en todas las tarjetas .card (incluye .auth-card de login/register)
+  document.querySelectorAll('.card').forEach(function (card) {
+    card.addEventListener('mousemove', function (e) {
+      var rect = card.getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      var y = e.clientY - rect.top;
+      var rotateX = ((y / rect.height) - 0.5) * -6;
+      var rotateY = ((x / rect.width) - 0.5) * 6;
+      card.style.transform = 'perspective(800px) rotateX(' + rotateX + 'deg) rotateY(' + rotateY + 'deg)';
+    });
+    card.addEventListener('mouseleave', function () {
+      card.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg)';
+    });
+  });
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+
+{% block title %}Bussiness consult{% endblock %}
+
+{% block nav %}
+  <a href="{{ url_for('agendacoordinator') }}" class="nav-link">Agenda</a>
+  <a href="{{ url_for('meetings') }}" class="nav-link">Meetings</a>
+  <a href="{{ url_for('employees') }}" class="nav-link">Employees</a>
+  <a href="{{ url_for('bussinessconsult') }}" class="nav-link active">Bussiness consult</a>
+{% endblock %}
+
+{% block usuario %}
+  <a href="{{ url_for('perfil') }}" class="user-logout"><span class="user-avatar">CO</span></a>
+  <span class="user-info"><a href="{{ url_for('perfil') }}" class="user-logout"><strong>{{ username }}</strong></a><span>{{ puesto }}</span></span>
+  <a href="{{ url_for('logout') }}" class="user-logout">Log out</a>
+{% endblock %}
+
+{% block content %}
+  <div class="page-header"><h1>Bussiness consult</h1><p>Update your company profile and business information.</p></div>
+  <div class="card" style="max-width: 560px;">
+    <form method="post" action="{{ url_for('bussinessconsult') }}">
+      <div class="form-group"><label for="bussiness">Bussiness</label><input id="bussiness" name="bussiness" value="{{ business.bussiness }}" required></div>
+      <div class="form-group"><label for="service">Service or product of the bussiness</label><input id="service" name="service" value="{{ business.service or '' }}" required></div>
+      <div class="form-group"><label for="legal_name">Legal name</label><input id="legal_name" name="legal_name" value="{{ business.legal_name or '' }}" required></div>
+      <div class="form-group"><label for="email">Email address</label><input id="email" name="email" type="email" value="{{ business.email or '' }}" required></div>
+      <div class="form-group"><label for="website">Company website</label><input id="website" name="website" type="url" value="{{ business.website or '' }}" required></div>
+      <hr style="border: none; border-top: 1px solid var(--color-border); margin: 24px 0;">
+      <div class="form-group"><label for="current_bussiness_password">Current bussiness password</label><input id="current_bussiness_password" name="current_bussiness_password" type="password" required></div>
+      <div class="form-group"><label for="bussiness_password">New bussiness password</label><input id="bussiness_password" name="bussiness_password" type="password" placeholder="Leave blank to keep the current password"></div>
+      <div class="form-group"><label for="confirm_password">Confirm new bussiness password</label><input id="confirm_password" name="confirm_password" type="password"></div>
+      <button type="submit" class="btn btn-primary">Save changes</button>
+    </form>
+  </div>
+{% endblock %}

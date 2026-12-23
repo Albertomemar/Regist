@@ -1,0 +1,159 @@
+{% extends "layout.html" %}
+
+{% block title %}Meetings{% endblock %}
+
+{% block nav %}
+  <a href="/agendasaler" class="nav-link">Agenda</a>
+  <a href="/sales" class="nav-link">Sales</a>
+{% endblock %}
+
+{% block usuario %}
+  <a href="/perfil" class="user-logout"><span class="user-avatar">SL</span></a>
+  <span class="user-info">
+    <a href="/perfil" class="user-logout"><strong>{{ username }}</strong></a>
+    <span>{{ puesto }}</span>
+  </span>
+  <a href="/logout" class="user-logout">Log out</a>
+{% endblock %}
+
+{% block content %}
+  <style>
+    .nav-link-disabled { cursor: not-allowed; opacity: .45; }
+    .meetings-section { margin-top: 36px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .section-heading h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+    .add-meeting { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; font-size: 22px; line-height: 1; }
+    .table-card { padding: 0; overflow-x: auto; }
+    .meetings-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+    .meetings-table th, .meetings-table td { padding: 15px 18px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+    .meetings-table th { color: var(--color-muted); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; background: rgba(242,244,243,.65); }
+    .meetings-table tr:last-child td { border-bottom: 0; }
+    .meetings-table td { font-size: 13px; font-weight: 600; }
+    .meetings-table td.affair { min-width: 180px; }
+    .inline-update { display: flex; align-items: center; gap: 8px; }
+    .status-select { min-width: 118px; padding: 7px 27px 7px 9px; border-radius: 7px; font-size: 12px; font-weight: 700; }
+    .decisions-input { min-width: 170px; padding: 8px 10px; font-size: 12px; }
+    .empty-row { padding: 30px 18px !important; color: var(--color-muted); font-weight: 500 !important; text-align: center !important; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; padding: 20px; background: rgba(11,15,13,.55); backdrop-filter: blur(4px); }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box { width: 100%; max-width: 560px; max-height: calc(100vh - 40px); overflow: auto; padding: 28px; border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-lg); }
+    .modal-box h3 { margin: 0 0 20px; font-size: 18px; }
+    .meeting-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .meeting-form-grid .form-group-wide { grid-column: 1 / -1; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .modal-box textarea { width: 100%; min-height: 110px; padding: 12px 14px; border: 1.5px solid var(--color-border); border-radius: 10px; font: inherit; resize: vertical; }
+    .modal-box textarea:focus { outline: none; border-color: var(--color-accent-bright); box-shadow: 0 0 0 4px rgba(76, 190, 131, .18); }
+    @media (max-width: 600px) { .meeting-form-grid { grid-template-columns: 1fr; } .meeting-form-grid .form-group-wide { grid-column: auto; } .page { padding-left: 16px; padding-right: 16px; } }
+  </style>
+
+  <div class="page-header">
+    <h1>Meetings</h1>
+    <p>Coordinate your company meetings and keep their outcomes in one place.</p>
+  </div>
+
+  <section class="meetings-section" aria-labelledby="upcoming-heading">
+    <div class="section-heading">
+      <h2 id="upcoming-heading">Upcoming meetings</h2>
+      <button class="btn btn-primary add-meeting" type="button" id="openMeetingModal" aria-label="Add a meeting">+</button>
+    </div>
+    <div class="card table-card">
+      <table class="meetings-table">
+        <thead><tr><th>Day</th><th>Hour</th><th>Affair</th><th>Location</th><th>Status</th><th>Organizer</th></tr></thead>
+        <tbody>
+          {% for meeting in upcoming_meetings %}
+          <tr><td>{{ meeting.day }}</td><td>{{ meeting.hour }}</td><td class="affair">{{ meeting.affair }}</td><td>{{ meeting.location }}</td><td>
+            <form method="post" action="/meetings" class="inline-update">
+              <input type="hidden" name="action" value="update"><input type="hidden" name="meeting_id" value="{{ meeting.id }}">
+              <select class="status-select upcoming-status" name="status" data-affair="{{ meeting.affair }}"><option value="upcoming" selected>Upcoming</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
+            </form>
+          </td><td>{{ meeting.organizer }}</td></tr>
+          {% else %}<tr><td class="empty-row" colspan="6">No upcoming meetings yet. Add one with the + button.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="meetings-section" aria-labelledby="completed-heading">
+    <div class="section-heading"><h2 id="completed-heading">Completed meetings</h2></div>
+    <div class="card table-card">
+      <table class="meetings-table">
+        <thead><tr><th>Day</th><th>Hour</th><th>Affair</th><th>Location</th><th>Status</th><th>Organizer</th><th>Decisions</th></tr></thead>
+        <tbody>
+          {% for meeting in completed_meetings %}
+          <tr><td>{{ meeting.day }}</td><td>{{ meeting.hour }}</td><td class="affair">{{ meeting.affair }}</td><td>{{ meeting.location }}</td><td>
+            <form method="post" action="/meetings" class="inline-update">
+              <input type="hidden" name="action" value="update"><input type="hidden" name="meeting_id" value="{{ meeting.id }}">
+              <select class="status-select" name="status" onchange="this.form.requestSubmit()"><option value="upcoming">Upcoming</option><option value="completed" selected>Completed</option><option value="cancelled">Cancelled</option></select>
+            </form>
+          </td><td>{{ meeting.organizer }}</td><td>
+            <form method="post" action="/meetings" class="inline-update"><input type="hidden" name="action" value="update"><input type="hidden" name="meeting_id" value="{{ meeting.id }}"><input type="hidden" name="status" value="completed"><input class="decisions-input" name="decisions" value="{{ meeting.decisions or '' }}" placeholder="Add decisions" aria-label="Decisions for {{ meeting.affair }}" required><button class="btn btn-secondary" type="submit">Save</button></form>
+          </td></tr>
+          {% else %}<tr><td class="empty-row" colspan="7">Completed meetings will appear here.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="meetingModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="meetingModalTitle">
+      <h3 id="meetingModalTitle">Add meeting</h3>
+      <form method="post" action="/meetings">
+        <input type="hidden" name="action" value="new">
+        <div class="meeting-form-grid">
+          <div class="form-group"><label for="meetingDay">Day</label><input id="meetingDay" type="date" name="day" required></div>
+          <div class="form-group"><label for="meetingHour">Hour</label><input id="meetingHour" type="time" name="hour" required></div>
+          <div class="form-group form-group-wide"><label for="meetingAffair">Affair</label><input id="meetingAffair" name="affair" placeholder="Purpose of the meeting" required></div>
+          <div class="form-group"><label for="meetingLocation">Location</label><input id="meetingLocation" name="location" placeholder="Office or online" required></div>
+          <div class="form-group"><label for="meetingOrganizer">Organizer</label><input id="meetingOrganizer" name="organizer" value="{{ username }}" required></div>
+        </div>
+        <div class="modal-actions"><button class="btn btn-secondary" type="button" id="closeMeetingModal">Cancel</button><button class="btn btn-primary" type="submit">Add meeting</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="completionModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="completionModalTitle">
+      <h3 id="completionModalTitle">Complete meeting</h3>
+      <form method="post" action="/meetings">
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" id="completionMeetingId" name="meeting_id">
+        <input type="hidden" name="status" value="completed">
+        <div class="form-group"><label for="completionDecisions">Decisions</label><textarea id="completionDecisions" name="decisions" placeholder="What was decided in this meeting?" required></textarea></div>
+        <div class="modal-actions"><button class="btn btn-secondary" type="button" id="closeCompletionModal">Cancel</button><button class="btn btn-primary" type="submit">Mark as completed</button></div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var modal = document.getElementById('meetingModal');
+    var open = document.getElementById('openMeetingModal');
+    var close = document.getElementById('closeMeetingModal');
+    function setOpen(value) { modal.classList.toggle('is-open', value); modal.setAttribute('aria-hidden', String(!value)); }
+    open.addEventListener('click', function () { setOpen(true); document.getElementById('meetingDay').focus(); });
+    close.addEventListener('click', function () { setOpen(false); });
+    modal.addEventListener('click', function (event) { if (event.target === modal) setOpen(false); });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') setOpen(false); });
+
+    var completionModal = document.getElementById('completionModal');
+    var completionId = document.getElementById('completionMeetingId');
+    var completionDecisions = document.getElementById('completionDecisions');
+    function setCompletionOpen(value) { completionModal.classList.toggle('is-open', value); completionModal.setAttribute('aria-hidden', String(!value)); }
+    document.querySelectorAll('.upcoming-status').forEach(function (select) {
+      select.addEventListener('change', function () {
+        if (select.value !== 'completed') { select.form.requestSubmit(); return; }
+        completionId.value = select.form.elements['meeting_id'].value;
+        document.getElementById('completionModalTitle').textContent = 'Complete: ' + select.dataset.affair;
+        completionDecisions.value = '';
+        select.value = 'upcoming';
+        setCompletionOpen(true);
+        completionDecisions.focus();
+      });
+    });
+    document.getElementById('closeCompletionModal').addEventListener('click', function () { setCompletionOpen(false); });
+    completionModal.addEventListener('click', function (event) { if (event.target === completionModal) setCompletionOpen(false); });
+  })();
+</script>
+{% endblock %}

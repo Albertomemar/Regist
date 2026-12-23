@@ -1,0 +1,136 @@
+{% extends "layout.html" %}
+
+{% block title %}Product {{ name }}{% endblock %}
+
+{% block nav %}
+  <a href="{{ url_for('agendaadministrative') }}" class="nav-link">Agenda</a>
+  <a href="{{ url_for('meetings') }}" class="nav-link">Meetings</a>
+  <a href="{{ url_for('contability') }}" class="nav-link">Contability</a>
+  <a href="{{ url_for('warehouse') }}" class="nav-link active">Warehouse</a>
+{% endblock %}
+
+{% block usuario %}
+  <a href="{{ url_for('perfil') }}" class="user-logout"><span class="user-avatar">AD</span></a>
+  <span class="user-info"><a href="{{ url_for('perfil') }}" class="user-logout"><strong>{{ username }}</strong></a><span>{{ puesto }}</span></span>
+  <a href="{{ url_for('logout') }}" class="user-logout">Log out</a>
+{% endblock %}
+
+{% block content %}
+  <style>
+    .product-section { margin-top: 36px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .section-heading h2 { margin: 0; font-size: 18px; }
+    .toolbar { display: flex; gap: 8px; }
+    .action-button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; font-size: 21px; line-height: 1; }
+    .table-card { padding: 0; overflow-x: auto; }
+    .product-table { width: 100%; min-width: 980px; border-collapse: collapse; }
+    .product-table th, .product-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+    .product-table th { color: var(--color-muted); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; background: rgba(242,244,243,.65); }
+    .product-table tr:last-child td { border-bottom: 0; }
+    .product-table td { font-size: 13px; font-weight: 600; }
+    .operation-select { cursor: pointer; }
+    .empty-row { padding: 30px 18px !important; color: var(--color-muted); font-weight: 500 !important; text-align: center !important; }
+    .delete-button { color: #a63d2f; border-color: #e8b8b0; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; padding: 20px; background: rgba(11,15,13,.55); backdrop-filter: blur(4px); }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box { width: 100%; max-width: 640px; max-height: calc(100vh - 40px); overflow: auto; padding: 28px; border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-lg); }
+    .modal-box h3 { margin: 0 0 20px; font-size: 18px; }
+    .operation-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    @media (max-width: 600px) { .operation-form-grid { grid-template-columns: 1fr; } .page { padding-left: 16px; padding-right: 16px; } }
+  </style>
+
+  <div class="page-header">
+    <h1>Product {{ name }}</h1>
+    <p>Manage stock movements for code {{ code }}.</p>
+  </div>
+
+  <section class="product-section" aria-labelledby="operations-heading">
+    <div class="section-heading">
+      <h2 id="operations-heading">Product {{ name }}</h2>
+      <div class="toolbar">
+        <button class="btn btn-primary action-button" type="button" id="openNewOperation" aria-label="Add operation">+</button>
+        <button class="btn btn-secondary action-button" type="button" id="openEditOperation" aria-label="Edit selected operation">&#9998;</button>
+        <button class="btn btn-secondary action-button delete-button" type="button" id="deleteOperation" aria-label="Delete selected operation">-</button>
+      </div>
+    </div>
+
+    <div class="card table-card">
+      <table class="product-table">
+        <thead><tr><th>Date</th><th>Quantity</th><th>Type</th><th>Invoice</th><th>Unit cost</th><th>Total cost</th><th>Current stock</th></tr></thead>
+        <tbody>
+          {% for operation in operations %}
+            <tr data-id="{{ operation.id }}" data-date="{{ operation.date }}" data-quantity="{{ operation.quantity }}" data-type="{{ operation.type }}" data-invoice="{{ operation.invoice }}" data-unit-cost="{{ operation.unit_cost }}" data-total-cost="{{ operation.total_cost }}">
+              <td><input class="operation-select" type="radio" name="selected_operation" value="{{ operation.id }}" aria-label="Select operation {{ operation.id }}"> {{ operation.date }}</td>
+              <td>{{ operation.quantity }}</td>
+              <td>{{ 'Entry' if operation.type == 'in' else 'Exit' }}</td>
+              <td>{{ operation.invoice }}</td>
+              <td>{{ operation.unit_cost }}</td>
+              <td>{{ operation.total_cost }}</td>
+              <td>{{ operation.stock }}</td>
+            </tr>
+          {% else %}
+            <tr><td class="empty-row" colspan="7">No stock movements yet. Add one with the + button.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="operationModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="operationModalTitle">
+      <h3 id="operationModalTitle">Add operation</h3>
+      <form method="post" action="{{ url_for('product', name=name, code=code) }}" id="operationForm">
+        <input type="hidden" name="action" id="operationAction" value="new">
+        <input type="hidden" name="id" id="operationId">
+        <div class="operation-form-grid">
+          <div class="form-group"><label for="operationDate">Date</label><input id="operationDate" name="date" type="date" required></div>
+          <div class="form-group"><label for="operationQuantity">Quantity</label><input id="operationQuantity" name="quantity" type="number" min="0" step="any" required></div>
+          <div class="form-group"><label for="operationType">Type</label><select id="operationType" name="type" required><option value="" selected disabled>Select type</option><option value="in">Entry</option><option value="out">Exit</option></select></div>
+          <div class="form-group"><label for="operationInvoice">Invoice</label><input id="operationInvoice" name="invoice" required></div>
+          <div class="form-group"><label for="operationUnitCost">Unit cost</label><input id="operationUnitCost" name="unit_cost" type="number" min="0" step="any" required></div>
+          <div class="form-group"><label for="operationTotalCost">Total cost</label><input id="operationTotalCost" name="total_cost" type="number" min="0" step="any" required></div>
+        </div>
+        <div class="modal-actions"><button class="btn btn-secondary" type="button" id="closeOperationModal">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
+      </form>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('product', name=name, code=code) }}" id="deleteOperationForm">
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="id" id="deleteOperationId">
+  </form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var modal = document.getElementById('operationModal');
+    var form = document.getElementById('operationForm');
+    var action = document.getElementById('operationAction');
+    var operationId = document.getElementById('operationId');
+    var title = document.getElementById('operationModalTitle');
+    function selectedRow() {
+      var selected = document.querySelector('input[name="selected_operation"]:checked');
+      return selected ? selected.closest('tr') : null;
+    }
+    function setOpen(value) { modal.classList.toggle('is-open', value); modal.setAttribute('aria-hidden', String(!value)); }
+    function fillForm(row) {
+      operationId.value = row.dataset.id;
+      document.getElementById('operationDate').value = row.dataset.date;
+      document.getElementById('operationQuantity').value = row.dataset.quantity;
+      document.getElementById('operationType').value = row.dataset.type;
+      document.getElementById('operationInvoice').value = row.dataset.invoice;
+      document.getElementById('operationUnitCost').value = row.dataset.unitCost;
+      document.getElementById('operationTotalCost').value = row.dataset.totalCost;
+    }
+    document.getElementById('openNewOperation').addEventListener('click', function () { form.reset(); action.value = 'new'; operationId.value = ''; title.textContent = 'Add operation'; setOpen(true); });
+    document.getElementById('openEditOperation').addEventListener('click', function () { var row = selectedRow(); if (!row) { alert('Select an operation first.'); return; } action.value = 'edit'; title.textContent = 'Edit operation'; fillForm(row); setOpen(true); });
+    document.getElementById('deleteOperation').addEventListener('click', function () { var row = selectedRow(); if (!row) { alert('Select an operation first.'); return; } if (confirm('Delete this operation?')) { document.getElementById('deleteOperationId').value = row.dataset.id; document.getElementById('deleteOperationForm').submit(); } });
+    document.getElementById('closeOperationModal').addEventListener('click', function () { setOpen(false); });
+    modal.addEventListener('click', function (event) { if (event.target === modal) setOpen(false); });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') setOpen(false); });
+    document.querySelectorAll('tr[data-id]').forEach(function (row) { row.addEventListener('click', function (event) { if (event.target.type !== 'radio') row.querySelector('input').checked = true; }); });
+  })();
+</script>
+{% endblock %}

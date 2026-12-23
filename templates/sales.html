@@ -1,0 +1,450 @@
+{% extends "layout.html" %}
+
+{% block title %}Sales{% endblock %}
+
+{% block nav %}
+  <a href="/agendasaler" class="nav-link">Agenda</a>
+  <a href="/meetings" class="nav-link">Meetings</a>
+  <span class="nav-link nav-link-disabled" aria-disabled="true">Saler</span>
+{% endblock %}
+
+{% block usuario %}
+  <a href="/perfil" class="user-logout"><span class="user-avatar">SL</span></a>
+  <span class="user-info">
+    <a href="/perfil" class="user-logout"><strong>{{ username }}</strong></a>
+    <span>{{ puesto }}</span>
+  </span>
+  <a href="/logout" class="user-logout">Log out</a>
+{% endblock %}
+
+{% block content %}
+  <style>
+    .nav-link-disabled { cursor: not-allowed; opacity: .45; }
+    .sales-section { margin-top: 36px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .section-heading h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+    .add-sale { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; font-size: 22px; line-height: 1; }
+    .table-card { padding: 0; overflow-x: auto; }
+    .sales-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+    .sales-table th, .sales-table td { padding: 15px 18px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+    .sales-table th { color: var(--color-muted); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; background: rgba(242,244,243,.65); }
+    .sales-table tr:last-child td { border-bottom: 0; }
+    .sales-table td { font-size: 13px; font-weight: 600; }
+    .sales-table td.affair { min-width: 180px; }
+    .inline-update { display: flex; align-items: center; gap: 8px; }
+    .status-select { min-width: 118px; padding: 7px 27px 7px 9px; border-radius: 7px; font-size: 12px; font-weight: 700; }
+    .empty-row { padding: 30px 18px !important; color: var(--color-muted); font-weight: 500 !important; text-align: center !important; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; padding: 20px; background: rgba(11,15,13,.55); backdrop-filter: blur(4px); }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box { width: 100%; max-width: 560px; max-height: calc(100vh - 40px); overflow: auto; padding: 28px; border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-lg); }
+    .modal-box h3 { margin: 0 0 20px; font-size: 18px; }
+    .sales-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .form-group-wide { grid-column: 1 / -1; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .sales-form-grid input,
+    .sales-form-grid select,
+    .sales-form-grid textarea {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--color-border); border-radius: 10px; font: inherit; color: var(--color-ink); background: #fff;
+    }
+    .sales-form-grid input:focus,
+    .sales-form-grid select:focus,
+    .sales-form-grid textarea:focus {
+      outline: none; border-color: var(--color-accent-bright); box-shadow: 0 0 0 4px rgba(76,190,131,.18);
+    }
+    .sale-field,
+    .sale-status-extra { display: block; }
+    .hidden-field { display: none !important; }
+    @media (max-width: 600px) {
+      .sales-form-grid { grid-template-columns: 1fr; }
+      .form-group-wide { grid-column: auto; }
+      .page { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+
+  <div class="page-header">
+    <h1>Sales</h1>
+    <p>Keep an overview of your pipeline and close deals with a clear, quick workflow.</p>
+  </div>
+
+  <section class="sales-section" aria-labelledby="upcoming-heading">
+    <div class="section-heading">
+      <h2 id="upcoming-heading">Upcoming sales</h2>
+      <button class="btn btn-primary add-sale" type="button" id="openSaleModal" aria-label="Add a sale">+</button>
+    </div>
+
+    <div class="card table-card">
+      <table class="sales-table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Affair</th>
+            <th>Day</th>
+            <th>Hour</th>
+            <th>Location</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sale in upcoming_sale %}
+            <tr>
+              <td>{{ sale.customer }}</td>
+              <td class="affair">{{ sale.affair }}</td>
+              <td>{{ sale.day }}</td>
+              <td>{{ sale.hour }}</td>
+              <td>{{ sale.location }}</td>
+              <td>
+                <form method="post" action="/sales" class="inline-update">
+                  <input type="hidden" name="action" value="update">
+                  <input type="hidden" name="sales_id" value="{{ sale.id }}">
+                  <select class="status-select sale-status-select" name="status" aria-label="Change status for {{ sale.customer }}" data-current-status="upcoming">
+                    <option value="upcoming" selected>Upcoming</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td class="empty-row" colspan="6">No upcoming sales yet. Add one with the + button.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sales-section" aria-labelledby="completed-heading">
+    <div class="section-heading">
+      <h2 id="completed-heading">Completed sales</h2>
+    </div>
+
+    <div class="card table-card">
+      <table class="sales-table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Affair</th>
+            <th>Price</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sale in completed_sales %}
+            <tr>
+              <td>{{ sale.customer }}</td>
+              <td class="affair">{{ sale.affair }}</td>
+              <td>{{ sale.price }}</td>
+              <td>
+                <form method="post" action="/sales" class="inline-update">
+                  <input type="hidden" name="action" value="update">
+                  <input type="hidden" name="sales_id" value="{{ sale.id }}">
+                  <select class="status-select sale-status-select" name="status" aria-label="Change status for {{ sale.customer }}" data-current-status="completed">
+                    <option value="upcoming">Upcoming</option>
+                    <option value="completed" selected>Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td class="empty-row" colspan="4">Completed sales will appear here.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="saleModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="saleModalTitle">
+      <h3 id="saleModalTitle">Add sale</h3>
+      <form method="post" action="/sales" id="saleForm">
+        <input type="hidden" name="action" value="new">
+
+        <div class="sales-form-grid">
+          <div class="form-group form-group-wide">
+            <label for="saleStatus">Status</label>
+            <select id="saleStatus" name="status">
+              <option value="upcoming" selected>Upcoming</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="saleCustomer">Customer</label>
+            <input id="saleCustomer" name="customer" type="text" placeholder="Customer name" required>
+          </div>
+
+          <div class="form-group">
+            <label for="saleAffair">Affair</label>
+            <input id="saleAffair" name="affair" type="text" placeholder="Sale description" required>
+          </div>
+
+          <div class="form-group sale-field sale-upcoming-field">
+            <label for="saleDay">Day</label>
+            <input id="saleDay" name="day" type="date">
+          </div>
+
+          <div class="form-group sale-field sale-upcoming-field">
+            <label for="saleHour">Hour</label>
+            <input id="saleHour" name="hour" type="time">
+          </div>
+
+          <div class="form-group sale-field sale-upcoming-field form-group-wide">
+            <label for="saleLocation">Location</label>
+            <input id="saleLocation" name="location" type="text" placeholder="Location or event venue">
+          </div>
+
+          <div class="form-group sale-field sale-completed-field hidden-field">
+            <label for="salePrice">Price</label>
+            <input id="salePrice" name="price" type="number" min="0" step="0.01" placeholder="250.00">
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" id="closeSaleModal">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add sale</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="saleStatusModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="saleStatusModalTitle">
+      <h3 id="saleStatusModalTitle">Update sale status</h3>
+      <form method="post" action="/sales" id="saleStatusForm">
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="sales_id" id="statusSaleId">
+        <input type="hidden" name="status" id="statusTarget">
+
+        <div class="sales-form-grid">
+          <div class="form-group sale-status-extra">
+            <label for="statusDay">Day</label>
+            <input id="statusDay" name="day" type="date">
+          </div>
+
+          <div class="form-group sale-status-extra">
+            <label for="statusHour">Hour</label>
+            <input id="statusHour" name="hour" type="time">
+          </div>
+
+          <div class="form-group sale-status-extra form-group-wide">
+            <label for="statusPrice">Price</label>
+            <input id="statusPrice" name="price" type="number" min="0" step="0.01" placeholder="250.00">
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" id="closeStatusModal">Cancel</button>
+          <button class="btn btn-primary" type="button" id="statusSubmit">Save change</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const saleModal = document.getElementById('saleModal');
+    const saleStatusModal = document.getElementById('saleStatusModal');
+    const saleForm = document.getElementById('saleForm');
+    const saleStatusSelect = document.getElementById('saleStatus');
+    const saleUpcomingFields = document.querySelectorAll('.sale-upcoming-field');
+    const saleCompletedFields = document.querySelectorAll('.sale-completed-field');
+
+    function setModalOpen(modal, isOpen) {
+      modal.classList.toggle('is-open', isOpen);
+      modal.setAttribute('aria-hidden', String(!isOpen));
+    }
+
+    function toggleNewSaleFields() {
+      const isUpcoming = saleStatusSelect.value === 'upcoming';
+
+      saleUpcomingFields.forEach(function (field) {
+        const input = field.querySelector('input');
+        field.classList.toggle('hidden-field', !isUpcoming);
+        if (input) {
+          input.disabled = !isUpcoming;
+          if (isUpcoming) {
+            input.setAttribute('required', 'required');
+          } else {
+            input.removeAttribute('required');
+          }
+        }
+      });
+
+      saleCompletedFields.forEach(function (field) {
+        const input = field.querySelector('input');
+        field.classList.toggle('hidden-field', isUpcoming);
+        if (input) {
+          input.disabled = isUpcoming;
+          if (!isUpcoming) {
+            input.setAttribute('required', 'required');
+          } else {
+            input.removeAttribute('required');
+          }
+        }
+      });
+    }
+
+    document.getElementById('openSaleModal').addEventListener('click', function () {
+      setModalOpen(saleModal, true);
+      saleStatusSelect.focus();
+    });
+
+    document.getElementById('closeSaleModal').addEventListener('click', function () {
+      saleForm.reset();
+      toggleNewSaleFields();
+      setModalOpen(saleModal, false);
+    });
+
+    saleModal.addEventListener('click', function (event) {
+      if (event.target === saleModal) {
+        saleForm.reset();
+        toggleNewSaleFields();
+        setModalOpen(saleModal, false);
+      }
+    });
+
+    saleStatusSelect.addEventListener('change', toggleNewSaleFields);
+    toggleNewSaleFields();
+
+    const statusDay = document.getElementById('statusDay');
+    const statusHour = document.getElementById('statusHour');
+    const statusPrice = document.getElementById('statusPrice');
+    const statusTarget = document.getElementById('statusTarget');
+    const statusSaleId = document.getElementById('statusSaleId');
+    const statusForm = document.getElementById('saleStatusForm');
+    const statusUpcomingFields = document.querySelectorAll('.form-group.sale-status-extra');
+    const statusSubmit = document.getElementById('statusSubmit');
+
+    function toggleStatusFields(status) {
+      const upcomingVisible = status === 'upcoming';
+      const completedVisible = status === 'completed';
+
+      statusUpcomingFields.forEach(function (field, index) {
+        const isDay = index === 0;
+        const isHour = index === 1;
+        const visible = upcomingVisible && (isDay || isHour);
+        field.classList.toggle('hidden-field', !visible);
+        const input = field.querySelector('input');
+        if (input) {
+          input.disabled = !visible;
+          if (visible) {
+            input.setAttribute('required', 'required');
+          } else {
+            input.removeAttribute('required');
+          }
+        }
+      });
+
+      const priceField = document.getElementById('statusPrice').closest('.form-group');
+      priceField.classList.toggle('hidden-field', !completedVisible);
+      if (statusPrice) {
+        statusPrice.disabled = !completedVisible;
+        if (completedVisible) {
+          statusPrice.setAttribute('required', 'required');
+        } else {
+          statusPrice.removeAttribute('required');
+        }
+      }
+    }
+
+    document.querySelectorAll('.sale-status-select').forEach(function (select) {
+      select.addEventListener('focus', function () {
+        if (!this.dataset.previousStatus) {
+          this.dataset.previousStatus = this.dataset.currentStatus || this.value;
+        }
+      });
+
+      select.addEventListener('change', function () {
+        const selectedStatus = this.value;
+        const saleId = this.form.elements['sales_id'].value;
+
+        if (selectedStatus === 'cancelled') {
+          const confirmed = window.confirm('Cancel this sale?');
+          if (!confirmed) {
+            this.value = this.dataset.previousStatus || this.dataset.currentStatus;
+            return;
+          }
+
+          this.form.submit();
+          return;
+        }
+
+        statusTarget.value = selectedStatus;
+        statusSaleId.value = saleId;
+        toggleStatusFields(selectedStatus);
+
+        if (selectedStatus === 'upcoming') {
+          document.getElementById('saleStatusModalTitle').textContent = 'Update sale to upcoming';
+          statusDay.value = '';
+          statusHour.value = '';
+          statusPrice.value = '';
+          statusDay.focus();
+        } else {
+          document.getElementById('saleStatusModalTitle').textContent = 'Update sale to completed';
+          statusDay.value = '';
+          statusHour.value = '';
+          statusPrice.value = '';
+          statusPrice.focus();
+        }
+
+        setModalOpen(saleStatusModal, true);
+        this.dataset.currentStatus = selectedStatus;
+      });
+    });
+
+    document.getElementById('closeStatusModal').addEventListener('click', function () {
+      statusForm.reset();
+      setModalOpen(saleStatusModal, false);
+      document.querySelectorAll('.sale-status-select').forEach(function (select) {
+        select.value = select.dataset.currentStatus || select.value;
+      });
+    });
+
+    saleStatusModal.addEventListener('click', function (event) {
+      if (event.target === saleStatusModal) {
+        statusForm.reset();
+        setModalOpen(saleStatusModal, false);
+        document.querySelectorAll('.sale-status-select').forEach(function (select) {
+          select.value = select.dataset.currentStatus || select.value;
+        });
+      }
+    });
+
+    statusSubmit.addEventListener('click', function () {
+      const selectedStatus = statusTarget.value;
+
+      if (selectedStatus === 'upcoming') {
+        if (!statusDay.value || !statusHour.value) {
+          if (!statusDay.value) {
+            statusDay.focus();
+          } else {
+            statusHour.focus();
+          }
+          return;
+        }
+      }
+
+      if (selectedStatus === 'completed' && !statusPrice.value) {
+        statusPrice.focus();
+        return;
+      }
+
+      statusForm.submit();
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        setModalOpen(saleModal, false);
+        setModalOpen(saleStatusModal, false);
+      }
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+
+{% block title %}Warehouse{% endblock %}
+
+{% block nav %}
+  <a href="{{ url_for('agendaadministrative') }}" class="nav-link">Agenda</a>
+  <a href="{{ url_for('meetings') }}" class="nav-link">Meetings</a>
+  <a href="{{ url_for('contability') }}" class="nav-link">Contability</a>
+  <a href="{{ url_for('warehouse') }}" class="nav-link active">Warehouse</a>
+{% endblock %}
+
+{% block usuario %}
+  <a href="{{ url_for('perfil') }}" class="user-logout"><span class="user-avatar">AD</span></a>
+  <span class="user-info"><a href="{{ url_for('perfil') }}" class="user-logout"><strong>{{ username }}</strong></a><span>{{ puesto }}</span></span>
+  <a href="{{ url_for('logout') }}" class="user-logout">Log out</a>
+{% endblock %}
+
+{% block content %}
+  <style>
+    .warehouse-section { margin-top: 36px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .section-heading h2 { margin: 0; font-size: 18px; }
+    .action-button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; font-size: 22px; line-height: 1; }
+    .table-card { padding: 0; overflow-x: auto; }
+    .warehouse-table { width: 100%; border-collapse: collapse; }
+    .warehouse-table th, .warehouse-table td { padding: 15px 18px; text-align: left; border-bottom: 1px solid var(--color-border); }
+    .warehouse-table th { color: var(--color-muted); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; background: rgba(242,244,243,.65); }
+    .warehouse-table tr:last-child td { border-bottom: 0; }
+    .warehouse-table td { font-size: 13px; font-weight: 600; }
+    .product-link { color: var(--color-accent-dark); }
+    .row-actions { display: flex; align-items: center; gap: 8px; }
+    .delete-button { color: #a63d2f; border-color: #e8b8b0; }
+    .empty-row { padding: 30px 18px !important; color: var(--color-muted); font-weight: 500 !important; text-align: center !important; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; padding: 20px; background: rgba(11,15,13,.55); backdrop-filter: blur(4px); }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box { width: 100%; max-width: 420px; padding: 28px; border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-lg); }
+    .modal-box h3 { margin: 0 0 20px; font-size: 18px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    @media (max-width: 600px) { .page { padding-left: 16px; padding-right: 16px; } .section-heading { align-items: flex-start; } }
+  </style>
+
+  <div class="page-header">
+    <h1>Warehouse</h1>
+    <p>Manage the products stored by your company.</p>
+  </div>
+
+  <section class="warehouse-section" aria-labelledby="products-heading">
+    <div class="section-heading">
+      <h2 id="products-heading">Products</h2>
+      <button class="btn btn-primary action-button" type="button" id="openProductModal" aria-label="Add product">+</button>
+    </div>
+
+    <div class="card table-card">
+      <table class="warehouse-table">
+        <thead><tr><th>Name</th><th>Code</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for product in warehouse_products %}
+            <tr>
+              <td><a class="product-link" href="{{ url_for('product', name=product.name, code=product.code) }}">{{ product.name }}</a></td>
+              <td>{{ product.code }}</td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-secondary" href="{{ url_for('product', name=product.name, code=product.code) }}">Open</a>
+                  <form method="post" action="{{ url_for('warehouse') }}" onsubmit="return confirm('Delete product {{ product.name }}?');">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="name" value="{{ product.name }}">
+                    <input type="hidden" name="code" value="{{ product.code }}">
+                    <button class="btn btn-secondary delete-button" type="submit" aria-label="Delete {{ product.name }}">-</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td class="empty-row" colspan="3">No products yet. Add one with the + button.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="productModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <h3 id="productModalTitle">Add product</h3>
+      <form method="post" action="{{ url_for('warehouse') }}">
+        <input type="hidden" name="action" value="add">
+        <div class="form-group"><label for="productName">Name</label><input id="productName" name="name" required></div>
+        <div class="form-group"><label for="productCode">Code</label><input id="productCode" name="code" required></div>
+        <div class="modal-actions"><button class="btn btn-secondary" type="button" id="closeProductModal">Cancel</button><button class="btn btn-primary" type="submit">Add</button></div>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var modal = document.getElementById('productModal');
+    function setOpen(value) { modal.classList.toggle('is-open', value); modal.setAttribute('aria-hidden', String(!value)); }
+    document.getElementById('openProductModal').addEventListener('click', function () { setOpen(true); document.getElementById('productName').focus(); });
+    document.getElementById('closeProductModal').addEventListener('click', function () { setOpen(false); });
+    modal.addEventListener('click', function (event) { if (event.target === modal) setOpen(false); });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') setOpen(false); });
+  })();
+</script>
+{% endblock %}

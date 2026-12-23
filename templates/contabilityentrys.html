@@ -1,0 +1,160 @@
+{% extends "layout.html" %}
+
+{% block title %}Contability {{ year }}{% endblock %}
+
+{% block nav %}
+  <a href="{{ url_for('agendaadministrative') }}" class="nav-link">Agenda</a>
+  <a href="{{ url_for('meetings') }}" class="nav-link">Meetings</a>
+  <a href="/warehouse" class="nav-link">Warehouse</a>
+  <a href="{{ url_for('contability') }}" class="nav-link active">Contability</a>
+{% endblock %}
+
+{% block usuario %}
+  <a href="{{ url_for('perfil') }}" class="user-logout"><span class="user-avatar">AD</span></a>
+  <span class="user-info">
+    <a href="{{ url_for('perfil') }}" class="user-logout"><strong>{{ username }}</strong></a>
+    <span>{{ puesto }}</span>
+  </span>
+  <a href="{{ url_for('logout') }}" class="user-logout">Log out</a>
+{% endblock %}
+
+{% block content %}
+  <style>
+    .entries-section { margin-top: 36px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .section-heading h2 { margin: 0; font-size: 18px; }
+    .toolbar { display: flex; gap: 8px; }
+    .action-button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; font-size: 21px; line-height: 1; }
+    .table-card { padding: 0; overflow-x: auto; }
+    .entries-table { width: 100%; min-width: 920px; border-collapse: collapse; }
+    .entries-table th, .entries-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+    .entries-table th { color: var(--color-muted); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; background: rgba(242,244,243,.65); }
+    .entries-table tr:last-child td { border-bottom: 0; }
+    .entries-table td { font-size: 13px; font-weight: 600; }
+    .entries-table td.description-cell { min-width: 190px; }
+    .entry-select { width: 100%; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--color-accent-dark); cursor: pointer; }
+    .empty-row { padding: 30px 18px !important; color: var(--color-muted); font-weight: 500 !important; text-align: center !important; }
+    .delete-button { color: #a63d2f; border-color: #e8b8b0; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; padding: 20px; background: rgba(11,15,13,.55); backdrop-filter: blur(4px); }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box { width: 100%; max-width: 620px; max-height: calc(100vh - 40px); overflow: auto; padding: 28px; border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-lg); }
+    .modal-box h3 { margin: 0 0 20px; font-size: 18px; }
+    .entry-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .entry-form-grid .form-group-wide { grid-column: 1 / -1; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    @media (max-width: 600px) { .entry-form-grid { grid-template-columns: 1fr; } .entry-form-grid .form-group-wide { grid-column: auto; } .page { padding-left: 16px; padding-right: 16px; } }
+  </style>
+
+  <div class="page-header">
+    <h1>Contability entries</h1>
+    <p>Accounting entries for {{ year }}.</p>
+  </div>
+
+  <section class="entries-section" aria-labelledby="entries-heading">
+    <div class="section-heading">
+      <h2 id="entries-heading">Year {{ year }}</h2>
+      <div class="toolbar">
+        <button class="btn btn-primary action-button" type="button" id="openNewEntry" aria-label="Add entry">+</button>
+        <button class="btn btn-secondary action-button" type="button" id="openEditEntry" aria-label="Edit selected entry">&#9998;</button>
+        <button class="btn btn-secondary action-button delete-button" type="button" id="deleteEntry" aria-label="Delete selected entry">-</button>
+      </div>
+    </div>
+
+    <div class="card table-card">
+      <table class="entries-table">
+        <thead>
+          <tr><th>Number</th><th>Date</th><th>Description</th><th>Debit account</th><th>Credit account</th><th>Debit amount</th><th>Credit amount</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in entrys %}
+            <tr data-number="{{ entry.number }}" data-date="{{ entry.date }}" data-description="{{ entry.description }}" data-debit-account="{{ entry.debit_account }}" data-credit-account="{{ entry.credit_account }}" data-debit-amount="{{ entry.debit_amount }}" data-credit-amount="{{ entry.credit_amount }}">
+              <td><input class="entry-select" type="radio" name="selected_entry" value="{{ entry.number }}" aria-label="Select entry {{ entry.number }}"> {{ entry.number }}</td>
+              <td>{{ entry.date }}</td>
+              <td class="description-cell">{{ entry.description }}</td>
+              <td>{{ entry.debit_account }}</td>
+              <td>{{ entry.credit_account }}</td>
+              <td>{{ entry.debit_amount }}</td>
+              <td>{{ entry.credit_amount }}</td>
+            </tr>
+          {% else %}
+            <tr><td class="empty-row" colspan="7">No accounting entries yet. Add one with the + button.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="entryModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+      <h3 id="entryModalTitle">Add accounting entry</h3>
+      <form method="post" action="{{ url_for('contabilityentrys', year=year) }}" id="entryForm">
+        <input type="hidden" name="action" id="entryAction" value="new">
+        <input type="hidden" name="number" id="entryNumber">
+        <div class="entry-form-grid">
+          <div class="form-group"><label for="entryDate">Date</label><input id="entryDate" name="date" type="date" required></div>
+          <div class="form-group"><label for="entryDescription">Description</label><input id="entryDescription" name="description" required></div>
+          <div class="form-group"><label for="debitAccount">Debit account</label><input id="debitAccount" name="debit_account" required></div>
+          <div class="form-group"><label for="creditAccount">Credit account</label><input id="creditAccount" name="credit_account" required></div>
+          <div class="form-group"><label for="debitAmount">Debit amount</label><input id="debitAmount" name="debit_amount" type="number" step="0.01" required></div>
+          <div class="form-group"><label for="creditAmount">Credit amount</label><input id="creditAmount" name="credit_amount" type="number" step="0.01" required></div>
+        </div>
+        <div class="modal-actions"><button class="btn btn-secondary" type="button" id="closeEntryModal">Cancel</button><button class="btn btn-primary" type="submit" id="saveEntry">Save</button></div>
+      </form>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('contabilityentrys', year=year) }}" id="deleteForm">
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="number" id="deleteNumber">
+  </form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var modal = document.getElementById('entryModal');
+    var form = document.getElementById('entryForm');
+    var action = document.getElementById('entryAction');
+    var selectedNumber = document.getElementById('entryNumber');
+    var title = document.getElementById('entryModalTitle');
+    var rows = document.querySelectorAll('tr[data-number]');
+    function selectedRow() {
+      var selected = document.querySelector('input[name="selected_entry"]:checked');
+      return selected ? selected.closest('tr') : null;
+    }
+    function setOpen(value) {
+      modal.classList.toggle('is-open', value);
+      modal.setAttribute('aria-hidden', String(!value));
+    }
+    function fillForm(row) {
+      selectedNumber.value = row.dataset.number;
+      document.getElementById('entryDate').value = row.dataset.date;
+      document.getElementById('entryDescription').value = row.dataset.description;
+      document.getElementById('debitAccount').value = row.dataset.debitAccount;
+      document.getElementById('creditAccount').value = row.dataset.creditAccount;
+      document.getElementById('debitAmount').value = row.dataset.debitAmount;
+      document.getElementById('creditAmount').value = row.dataset.creditAmount;
+    }
+    document.getElementById('openNewEntry').addEventListener('click', function () {
+      form.reset(); action.value = 'new'; selectedNumber.value = ''; title.textContent = 'Add accounting entry'; setOpen(true);
+    });
+    document.getElementById('openEditEntry').addEventListener('click', function () {
+      var row = selectedRow();
+      if (!row) { alert('Select an entry first.'); return; }
+      action.value = 'edit'; title.textContent = 'Edit accounting entry'; fillForm(row); setOpen(true);
+    });
+    document.getElementById('deleteEntry').addEventListener('click', function () {
+      var row = selectedRow();
+      if (!row) { alert('Select an entry first.'); return; }
+      if (confirm('Delete entry number ' + row.dataset.number + '?')) {
+        document.getElementById('deleteNumber').value = row.dataset.number;
+        document.getElementById('deleteForm').submit();
+      }
+    });
+    document.getElementById('closeEntryModal').addEventListener('click', function () { setOpen(false); });
+    modal.addEventListener('click', function (event) { if (event.target === modal) setOpen(false); });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') setOpen(false); });
+    rows.forEach(function (row) { row.addEventListener('click', function (event) { if (event.target.type !== 'radio') row.querySelector('input').checked = true; }); });
+  })();
+</script>
+{% endblock %}

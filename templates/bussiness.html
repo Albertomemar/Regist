@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+
+{% block title %}Register bussiness{% endblock %}
+
+{% block brand %}Regist{% endblock %}
+
+{% block nav %}
+  <a href="/login" class="nav-link">Login</a>
+  <a href="/" class="nav-link">Register</a>
+  <a href="/information" class="nav-link">Information</a>
+{% endblock %}
+
+{% block usuario %}
+  <span class="user-avatar"></span>
+  <span class="user-info">
+    <strong>New bussiness</strong>
+    <span></span>
+  </span>
+  <a href="#" class="user-logout"></a>
+{% endblock %}
+
+{% block content %}
+  <div class="auth-wrap">
+    <div class="auth-card card">
+      <h1>Register bussiness</h1>
+
+      <form action="{{ url_for('bussiness') }}" method="post">
+        <div class="form-group">
+          <label for="bussiness">Bussiness</label>
+          <input id="bussiness" placeholder="Bussiness" name="bussiness" required>
+        </div>
+
+        <div class="form-group">
+          <label for="businessPassword">Password</label>
+          <input id="businessPassword" type="password" placeholder="Password" name="password" required>
+        </div>
+
+        <div class="form-group">
+          <label for="businessConfirm">Confirm Password</label>
+          <input id="businessConfirm" type="password" placeholder="Confirm Password" name="confirm" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Register bussiness</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

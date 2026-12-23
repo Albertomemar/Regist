@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+
+{% block title %}Employee profile{% endblock %}
+
+{% block nav %}
+  <a href="{{ url_for('agendacoordinator') }}" class="nav-link">Agenda</a>
+  <a href="{{ url_for('meetings') }}" class="nav-link">Meetings</a>
+  <a href="{{ url_for('employees') }}" class="nav-link active">Employees</a>
+  <a href="/bussiness-consult" class="nav-link">Bussiness consult</a>
+{% endblock %}
+
+{% block usuario %}
+  <a href="{{ url_for('perfil') }}" class="user-logout"><span class="user-avatar">CO</span></a>
+  <span class="user-info"><a href="{{ url_for('perfil') }}" class="user-logout"><strong>{{ username }}</strong></a><span>{{ puesto }}</span></span>
+  <a href="{{ url_for('logout') }}" class="user-logout">Log out</a>
+{% endblock %}
+
+{% block content %}
+  <div class="page-header"><h1>Employee profile</h1><p>Update this employee's work information.</p></div>
+  <div class="card" style="max-width: 480px;">
+    <form method="post" action="{{ url_for('employeesedit', employee_id=employee.id) }}">
+      <div class="form-group"><label for="username">Complete name</label><input id="username" name="username" value="{{ employee.username }}" required></div>
+      <div class="form-group"><label for="puesto">Job position</label><select id="puesto" name="puesto" required><option value="saler" {% if employee.puesto == 'saler' %}selected{% endif %}>Saler</option><option value="administrative" {% if employee.puesto == 'administrative' %}selected{% endif %}>Administrative</option><option value="coordinator" {% if employee.puesto == 'coordinator' %}selected{% endif %}>Coordinator</option></select></div>
+      <div class="form-group"><label for="date">Hire date</label><input id="date" name="date" type="date" value="{{ employee.date or '' }}" required></div>
+      <div class="form-group"><label for="contract">Contract type</label><input id="contract" name="contract" value="{{ employee.contract or '' }}" required></div>
+      <div class="form-group"><label for="salary">Base salary</label><input id="salary" name="salary" value="{{ employee.salary or '' }}" required></div>
+      <hr style="border: none; border-top: 1px solid var(--color-border); margin: 24px 0;">
+      <div class="form-group"><label for="bussiness_password">Company password</label><input id="bussiness_password" name="bussiness_password" type="password" required></div>
+      <div style="display:flex; gap:10px;"><a class="btn btn-secondary" href="{{ url_for('employees') }}">Cancel</a><button type="submit" class="btn btn-primary">Save changes</button></div>
+    </form>
+  </div>
+{% endblock %}

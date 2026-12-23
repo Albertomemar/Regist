@@ -1,0 +1,338 @@
+{% extends "layout.html" %}
+
+{% block title %}Administrative agenda{% endblock %}
+
+{% block brand %}Regist{% endblock %}
+
+{% block nav %}
+  <a href="/meetings" class="nav-link">Meetings</a>
+  <a href="/contability" class="nav-link">Contability</a>
+  <a href="/warehouse" class="nav-link">Warehouse</a>
+{% endblock %}
+
+{% block usuario %}
+    <a href="/perfil" class="user-logout"><span class="user-avatar">AD</span></a>
+    <span class="user-info">
+      <a href="/perfil" class="user-logout"><strong>{{ username }}</strong></a>
+      <span>{{ puesto }}</span>
+    </span>
+    <a href="/logout" class="user-logout">Log out</a>
+{% endblock %}
+
+{% block content %}
+  <style>
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    @media (max-width: 900px) {
+      .quick-links { grid-template-columns: 1fr; }
+    }
+
+    .quick-link-card {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 28px;
+      cursor: pointer;
+    }
+
+    .quick-link-icon {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      background: linear-gradient(150deg, var(--color-accent-bright), var(--color-accent-dark));
+      color: #06110B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: 0 10px 22px rgba(47,111,79,0.3);
+    }
+
+    .quick-link-text h3 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .quick-link-text p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--color-muted);
+    }
+
+    .agenda-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .agenda-header h2 {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .agenda-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .agenda-grid { grid-template-columns: 1fr; }
+    }
+
+    .day-column {
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+      padding: 16px;
+    }
+
+    .day-column-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .day-column-header span {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--color-ink);
+    }
+
+    .day-add-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: var(--color-accent-soft);
+      color: var(--color-accent-dark);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+
+    .day-add-btn:hover { background: var(--color-accent-bright); }
+
+    .day-items {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .day-item {
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+
+    .day-item .note-text {
+      font-weight: 600;
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+
+    .day-item .note-meta {
+      color: var(--color-muted);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .day-empty {
+      font-size: 12px;
+      color: var(--color-muted);
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 15, 13, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.is-open { display: flex; }
+
+    .modal-box {
+      background: var(--color-surface);
+      border-radius: 18px;
+      padding: 28px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-box h3 {
+      margin: 0 0 18px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .modal-actions .btn { flex: 1; }
+
+    textarea {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--color-border);
+      border-radius: 10px;
+      background: var(--color-surface);
+      color: var(--color-ink);
+      width: 100%;
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--color-accent-bright);
+      box-shadow: 0 0 0 4px rgba(76, 190, 131, 0.18);
+    }
+  </style>
+
+  <div class="page-header">
+    <h1>Administrative dashboard</h1>
+    <p>Quick access to meetings, contability and warehouse, plus your weekly agenda.</p>
+  </div>
+
+  <div class="quick-links">
+    <a href="/meetings" class="card quick-link-card">
+      <div class="quick-link-icon">M</div>
+      <div class="quick-link-text">
+        <h3>Meetings</h3>
+        <p>View upcoming meetings or add a new one.</p>
+      </div>
+    </a>
+
+    <a href="/contability" class="card quick-link-card">
+      <div class="quick-link-icon">C</div>
+      <div class="quick-link-text">
+        <h3>Contability</h3>
+        <p>Review your accounting and administrative information.</p>
+      </div>
+    </a>
+
+    <a href="/warehouse" class="card quick-link-card">
+      <div class="quick-link-icon">W</div>
+      <div class="quick-link-text">
+        <h3>Warehouse</h3>
+        <p>Check products, stock and warehouse movements.</p>
+      </div>
+    </a>
+  </div>
+
+  <div class="agenda-header">
+    <h2>Weekly agenda</h2>
+  </div>
+
+  <div class="agenda-grid" id="agendaGrid">
+    <div class="card day-column" data-day="Monday" data-note="{{ notelunes or '' }}" data-notify="{{ notificacionlunes or '' }}">
+      <div class="day-column-header"><span>Monday</span><button class="day-add-btn" type="button" value="Monday">+</button></div>
+      <div class="day-items"><div class="day-item"><div class="note-text">{{ notelunes }}</div><div class="note-meta"><span>🔔 {{ notificacionlunes }}</span></div></div></div>
+    </div>
+    <div class="card day-column" data-day="Tuesday" data-note="{{ notemartes or '' }}" data-notify="{{ notificacionmartes or '' }}">
+      <div class="day-column-header"><span>Tuesday</span><button class="day-add-btn" type="button" value="Tuesday">+</button></div>
+      <div class="day-items"><div class="day-item"><div class="note-text">{{ notemartes }}</div><div class="note-meta"><span>🔔 {{ notificacionmartes }}</span></div></div></div>
+    </div>
+    <div class="card day-column" data-day="Wednesday" data-note="{{ notemiercoles or '' }}" data-notify="{{ notificacionmiercoles or '' }}">
+      <div class="day-column-header"><span>Wednesday</span><button class="day-add-btn" type="button" value="Wednesday">+</button></div>
+      <div class="day-items"><div class="day-item"><div class="note-text">{{ notemiercoles }}</div><div class="note-meta"><span>🔔 {{ notificacionmiercoles }}</span></div></div></div>
+    </div>
+    <div class="card day-column" data-day="Thursday" data-note="{{ notejueves or '' }}" data-notify="{{ notificacionjueves or '' }}">
+      <div class="day-column-header"><span>Thursday</span><button class="day-add-btn" type="button" value="Thursday">+</button></div>
+      <div class="day-items"><div class="day-item"><div class="note-text">{{ notejueves }}</div><div class="note-meta"><span>🔔 {{ notificacionjueves }}</span></div></div></div>
+    </div>
+    <div class="card day-column" data-day="Friday" data-note="{{ noteviernes or '' }}" data-notify="{{ notificacionviernes or '' }}">
+      <div class="day-column-header"><span>Friday</span><button class="day-add-btn" type="button" value="Friday">+</button></div>
+      <div class="day-items"><div class="day-item"><div class="note-text">{{ noteviernes }}</div><div class="note-meta"><span>🔔 {{ notificacionviernes }}</span></div></div></div>
+    </div>
+    <div class="card day-column" data-day="Saturday" data-note="{{ notesabado or '' }}" data-notify="{{ notificacionsabado or '' }}">
+      <div class="day-column-header"><span>Saturday</span><button class="day-add-btn" type="button" value="Saturday">+</button></div>
+      <div class="day-items"><div class="day-item"><div class="note-text">{{ notesabado }}</div><div class="note-meta"><span>🔔 {{ notificacionsabado }}</span></div></div></div>
+    </div>
+    <div class="card day-column" data-day="Sunday" data-note="{{ notedomingo or '' }}" data-notify="{{ notificaciondomingo or '' }}">
+      <div class="day-column-header"><span>Sunday</span><button class="day-add-btn" type="button" value="Sunday">+</button></div>
+      <div class="day-items"><div class="day-item"><div class="note-text">{{ notedomingo }}</div><div class="note-meta"><span>🔔 {{ notificaciondomingo }}</span></div></div></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="agendaModal">
+    <div class="modal-box">
+      <h3 id="modalDayTitle">Add to Monday</h3>
+      <form id="agendaForm" method="POST" action="/agendaadministrative">
+        <input type="hidden" id="agendaDay" name="day" value="">
+        <div class="form-group"><label>Note</label><textarea id="agendaNote" name="note" placeholder="What do you need to do?"></textarea></div>
+        <div class="form-group"><label>Notification</label><input type="time" id="agendaNotify" name="notification"></div>
+        <div class="modal-actions"><button type="button" class="btn btn-secondary" id="agendaCancel">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+      </form>
+    </div>
+  </div>
+
+  <form method="POST" action="/agendaadministrative">
+    <button type="submit" value="reset" name="reset">Reset week</button>
+  </form>
+
+  <script>
+    (function () {
+      var modal = document.getElementById('agendaModal');
+      var modalTitle = document.getElementById('modalDayTitle');
+      var form = document.getElementById('agendaForm');
+      var dayInput = document.getElementById('agendaDay');
+      var noteInput = document.getElementById('agendaNote');
+      var notifyInput = document.getElementById('agendaNotify');
+
+      document.querySelectorAll('.day-add-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var column = btn.closest('.day-column');
+          var day = btn.value;
+          var existingNote = column.dataset.note || '';
+          var existingNotify = column.dataset.notify || '';
+          modalTitle.textContent = existingNote ? 'Edit ' + day : 'Add to ' + day;
+          form.reset();
+          dayInput.value = day;
+          noteInput.value = existingNote;
+          notifyInput.value = existingNotify;
+          modal.classList.add('is-open');
+        });
+      });
+
+      document.getElementById('agendaCancel').addEventListener('click', function () {
+        modal.classList.remove('is-open');
+      });
+
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) modal.classList.remove('is-open');
+      });
+    })();
+  </script>
+{% endblock %}
