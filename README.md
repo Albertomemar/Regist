@@ -4,6 +4,18 @@
 
 CS50x final project by Alberto Medina Marco.
 
+**[▶ Try the live demo](https://regist-fzll.onrender.com/login)** (free hosting: the first load can take about a minute)
+
+Log in with company `Demo` and password `demo1234` for both the user and the company:
+
+| Username | Job position |
+|---|---|
+| `ana` | coordinator |
+| `leo` | saler |
+| `eva` | administrative |
+
+Demo data is reset regularly. Please do not enter real information.
+
 ## Description
 
 Regist is an internal web application for small businesses. It provides one place where employees can organize daily work, coordinate meetings, register sales, manage accounting information, and keep track of warehouse products.
@@ -24,6 +36,7 @@ Coordinators have a coordinator agenda, can manage employees belonging to their 
 - `datos.db` is the SQLite database used by the application. It is included with empty tables. Its tables include `users`, `bussiness`, `notes`, `meetings`, `sales`, `entrys`, `contability`, `warehouse`, and `products`.
 - `rg_monogram_logo_green.png` is the logo served by the application and displayed in the shared layout.
 - `requirements.txt` lists the Python dependencies.
+- `render.yaml` and `seed_demo.py` deploy the live demo on Render and create its demo users.
 - `flask_session/` is created by Flask-Session during local use and is not included in the repository.
 - `templates/layout.html` is the common Jinja2 layout. It defines shared styling, navigation structure, the logo area, user information, responsive rules, and common visual components.
 - `templates/register.html` and `templates/bussiness.html` contain the user and company registration forms.
