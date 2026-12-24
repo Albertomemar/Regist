@@ -1,5 +1,7 @@
 # COMPILAR:    python app.py
 
+import os
+
 from cs50 import SQL
 from flask import Flask, flash, redirect, render_template, request, send_from_directory, session, url_for
 from flask_session import Session
@@ -21,6 +23,7 @@ def rg_monogram_logo():
 
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
+app.config["DEMO"] = "RENDER" in os.environ  # public demo: show the demo users on the login page
 Session(app)
 
 

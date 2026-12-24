@@ -1,12 +1,12 @@
 # REGIST
 
+#### Live Demo: https://regist-fzll.onrender.com/login
+
 #### Video Demo: (https://www.youtube.com/watch?v=i_fbIbWOYQc)
 
 CS50x final project by Alberto Medina Marco.
 
-**[▶ Try the live demo](https://regist-fzll.onrender.com/login)** (free hosting: the first load can take about a minute)
-
-Log in with company `Demo` and password `demo1234` for both the user and the company:
+To try the live demo, log in with company `Demo` and password `demo1234` for both the user and the company:
 
 | Username | Job position |
 |---|---|
@@ -14,7 +14,7 @@ Log in with company `Demo` and password `demo1234` for both the user and the com
 | `leo` | saler |
 | `eva` | administrative |
 
-Demo data is reset regularly. Please do not enter real information.
+It uses free hosting, so the first load can take about a minute. Demo data is reset regularly. Please do not enter real information.
 
 ## Description
 
